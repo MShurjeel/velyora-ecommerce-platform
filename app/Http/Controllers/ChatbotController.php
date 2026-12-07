@@ -14,18 +14,18 @@ class ChatbotController extends Controller
             'message' => 'required|string|max:1000',
         ]);
 
-        $apiKey = env('GEMINI_API_KEY');
+        $apiKey = config('services.gemini.api_key');
         // Ensure no extra 'models/' prefix is in the string
-        $model = env('GEMINI_MODEL', 'gemini-3.6-flash');
+        $model = config('services.gemini.model') ?: 'gemini-3.6-flash';
         $model = str_replace('models/', '', $model);
 
         if (!$apiKey) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'API Key is missing in .env file.'
+                'message' => 'Gemini API key is not configured.'
             ], 500);
         }
-
+        
         // Direct Google API endpoint
         $endpoint = "https://generativelanguage.googleapis.com/v1beta/models/{$model}:generateContent?key={$apiKey}";
 
@@ -35,7 +35,7 @@ class ChatbotController extends Controller
             ])->timeout(60)->post($endpoint, [
                 'system_instruction' => [
                     'parts' => [
-                        ['text' => 'You are a helpful customer support assistant for our e-commerce store. Answer concisely and professionally.']
+                        ['text' => 'You are a helpful, polite customer support assistant for the Velyora online store. Answer concisely and professionally. You can format responses using HTML tags such as <b>, <i>, <br>, and clickable links <a href="...">label</a> to guide customers to store pages or products (for example: <a href="/products">Browse Catalog</a>, <a href="/my-orders">My Orders</a>, <a href="/contact">Contact Support</a>, or <a href="/cart">View Cart</a>). You can also use Markdown formatting like **bold** and [text](url).']
                     ]
                 ],
                 'contents' => [

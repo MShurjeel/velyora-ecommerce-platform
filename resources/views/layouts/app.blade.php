@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en">
 
 <head>
@@ -121,6 +121,23 @@
             color: #1f2937;
         }
 
+        .chat-msg.bot a {
+            color: #2563eb;
+            text-decoration: underline;
+            font-weight: 600;
+        }
+
+        .chat-msg.bot a:hover {
+            color: #1d4ed8;
+        }
+
+        .chat-loading {
+            max-width: 50% !important;
+
+        }
+
+ 
+
         #chat-input-bar {
             display: flex;
             border-top: 1px solid #e5e7eb;
@@ -186,7 +203,7 @@
 
             // Render temporary loading indicator
             const tempId = 'loading-' + Date.now();
-            container.innerHTML += `<div class="chat-msg bot" id="${tempId}">Thinking...</div>`;
+            container.innerHTML += `<div class="chat-msg bot chat-loading" id="${tempId}" style="max-width: 50%; width: fit-content;">Thinking...</div>`;
             container.scrollTop = container.scrollHeight;
 
             // Get CSRF token safely from meta tag or Blade directive
@@ -207,7 +224,7 @@
                 document.getElementById(tempId).remove();
 
                 if (response.ok && data.status === 'success') {
-                    container.innerHTML += `<div class="chat-msg bot">${escapeHtml(data.reply)}</div>`;
+                    container.innerHTML += `<div class="chat-msg bot">${formatResponse(data.reply)}</div>`;
                 } else {
                     console.error('Server error response:', data);
                     container.innerHTML += `<div class="chat-msg bot">${escapeHtml(data.message || 'An error occurred while getting a response.')}</div>`;
@@ -218,6 +235,18 @@
                 container.innerHTML += `<div class="chat-msg bot">Connection error. Please try again.</div>`;
             }
             container.scrollTop = container.scrollHeight;
+        }
+
+        // Markdown and formatting parser for bot responses
+        function formatResponse(str) {
+            if (!str) return '';
+            return str
+                // Convert Markdown links [text](url) to HTML <a href="url" target="_blank">text</a>
+                .replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>')
+                // Convert Markdown bold **text** to <b>text</b>
+                .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+                // Convert newlines to <br> for proper line breaks and list spacing
+                .replace(/\n/g, '<br>');
         }
 
         function escapeHtml(str) {
